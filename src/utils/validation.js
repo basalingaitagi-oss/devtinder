@@ -15,7 +15,18 @@ const validateSignUpData = (req,res) =>{
 
 }
 
+const validateSignInData = (req,res) =>{
+      const {email,password} = req.body;
+      if(!email || !validator.isEmail(email)){
+        throw new Error("Invalid credentials");
+      }
+      // if(!password || !validator.isStrongPassword(password)){
+      //   throw new Error("password is Not correct");
+      // }
+}
+
 
 module.exports = {
-    validateSignUpData
+    validateSignUpData,
+    validateSignInData
 }

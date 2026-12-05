@@ -1,7 +1,8 @@
 const express = require("express");
 const connectDB = require('./config/database');
 const User = require('./models/user');
-const { validateSignUpData } = require('./utils/validation.js');
+const { validateSignUpData,validateSignInData } = require('./utils/validation.js');
+const bcrypt = require('bcrypt');
 
 const app = express();
 
@@ -13,15 +14,52 @@ app.use(express.json());
 app.post('/signup', async (req, res) => {
     try {
         const userObj = req.body;
+        const {firstname,lastname,gender,age,email,password} = req.body;
+        //validating signup
         validateSignUpData(req);
-        const user = new User(userObj);
+        //encrypt pasword:
+        const encPassword = await bcrypt.hash(password,10);
+        console.log("encryptio password",encPassword);
+        const user = new User({
+            firstname,
+            lastname,
+            gender,
+            age,
+            email,
+            password:encPassword
+        });
         await user.save();
         res.send("User inserted succesfully");
     } catch (err) {
         res.status(500).send("User not inserted succesfully," + err)
     }
 
-})
+});
+
+app.post('/signin', async (req, res) => {
+    try {
+   
+        const {email, password} = req.body;
+        //validating signup
+        validateSignInData(req);
+
+        const user = await User.findOne({email});
+            console.log("isUserExist",user);
+            if(!user){
+                throw new Error("InValid credentials")
+            }
+            const isPasswordValid = bcrypt.compare(password, user.password); 
+            if(isPasswordValid){
+                res.send("User Logined succesfully");
+            }else{
+                throw new Error("InValid credentials")
+            }
+       
+    } catch (err) {
+        res.status(500).send("InValid credentials," + err)
+    }
+
+});
 
 
 app.get("/getUers", async (req, res) => {
