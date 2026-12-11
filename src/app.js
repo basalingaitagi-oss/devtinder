@@ -3,13 +3,15 @@ const connectDB = require('./config/database');
 const User = require('./models/user');
 const { validateSignUpData,validateSignInData } = require('./utils/validation.js');
 const bcrypt = require('bcrypt');
-
+const cookieParser = require('cookie-parser');
+const jwt = require('jsonwebtoken');
 const app = express();
 
 const PORT = "7777";
 
 //Which wil work for all routes , and convert json to js object
 app.use(express.json());
+app.use(cookieParser());
 
 app.post('/signup', async (req, res) => {
     try {
@@ -50,6 +52,10 @@ app.post('/signin', async (req, res) => {
             }
             const isPasswordValid = bcrypt.compare(password, user.password); 
             if(isPasswordValid){
+                const token = jwt.sign({ _id: user._id }, "BASA")
+                console.log("JWT token",token);
+                
+                res.cookie("token",token);
                 res.send("User Logined succesfully");
             }else{
                 throw new Error("InValid credentials")
@@ -60,6 +66,24 @@ app.post('/signin', async (req, res) => {
     }
 
 });
+
+
+app.get('/profile',async (req,res) =>{
+   try{
+      const cookies = req.cookies;
+      const {token} = cookies;
+      const decodedMessage = jwt.verify(token,"BASA");
+       const {_id} = decodedMessage;
+       const user = await User.findById(_id);
+         console.log("decodedMessage",user)
+         if(!user){
+            throw new Error("Invalid USER");
+         }
+      res.send(user);
+   }catch(err){
+res.status(500).send("InValid cookies," + err)
+   } 
+})
 
 
 app.get("/getUers", async (req, res) => {
